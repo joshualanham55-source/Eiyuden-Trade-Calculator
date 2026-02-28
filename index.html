@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eiyuden Trade Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Cinzel:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #0f0d0a;
+  --surface:  #1a1510;
+  --card:     #221d16;
+  --border:   #3a2e1e;
+  --gold:     #c8931a;
+  --gold-lt:  #e8b44a;
+  --parch:    #e8d9b8;
+  --parch-dk: #bfaa82;
+  --green:    #4caf78;
+  --red:      #e05555;
+  --muted:    #7a6a50;
+  --text:     #d4c4a0;
+}
+
+- { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+background: var(–bg);
+color: var(–text);
+font-family: ‘Crimson Pro’, Georgia, serif;
+font-size: 16px;
+min-height: 100vh;
+}
+
+.page { max-width: 900px; margin: 0 auto; padding: 16px 12px 48px; }
+
+/* HEADER */
+header {
+text-align: center;
+padding: 20px 0 18px;
+border-bottom: 1px solid var(–border);
+margin-bottom: 20px;
+}
+header h1 {
+font-family: ‘Cinzel’, serif;
+font-size: 1.45rem;
+font-weight: 700;
+color: var(–gold-lt);
+letter-spacing: 2px;
+}
+header p { font-size: 0.85rem; color: var(–muted); margin-top: 3px; font-style: italic; }
+
+/* CONTROLS */
+.controls {
+display: grid;
+grid-template-columns: 1fr auto 1fr;
+gap: 10px;
+align-items: end;
+margin-bottom: 12px;
+}
+.city-group label {
+display: block;
+font-family: ‘Cinzel’, serif;
+font-size: 0.65rem;
+letter-spacing: 2px;
+text-transform: uppercase;
+color: var(–gold);
+margin-bottom: 6px;
+}
+.city-group select {
+width: 100%;
+background: var(–card);
+border: 1.5px solid var(–border);
+color: var(–parch);
+font-family: ‘Crimson Pro’, serif;
+font-size: 1.05rem;
+padding: 9px 36px 9px 12px;
+border-radius: 3px;
+appearance: none;
+cursor: pointer;
+background-image: url(“data:image/svg+xml,%3Csvg xmlns=‘http://www.w3.org/2000/svg’ width=‘10’ height=‘6’%3E%3Cpath d=‘M0 0l5 6 5-6z’ fill=’%23c8931a’/%3E%3C/svg%3E”);
+background-repeat: no-repeat;
+background-position: right 12px center;
+transition: border-color .15s;
+}
+.city-group select:focus { outline: none; border-color: var(–gold); }
+
+.swap-btn {
+background: var(–card);
+border: 1.5px solid var(–border);
+color: var(–gold);
+font-size: 1.3rem;
+padding: 9px 14px;
+border-radius: 3px;
+cursor: pointer;
+margin-top: 22px;
+transition: all .15s;
+line-height: 1;
+}
+.swap-btn:hover { border-color: var(–gold); color: var(–gold-lt); background: #2a2010; }
+
+/* FILTERS */
+.filters {
+display: flex;
+gap: 20px;
+align-items: center;
+flex-wrap: wrap;
+margin-bottom: 16px;
+padding: 10px 14px;
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: 3px;
+}
+.check-label {
+display: flex;
+align-items: center;
+gap: 7px;
+cursor: pointer;
+font-size: 0.9rem;
+color: var(–parch-dk);
+user-select: none;
+}
+.check-label input[type=checkbox] { width:15px; height:15px; accent-color:var(–gold); cursor:pointer; }
+
+.mode-toggle { display:flex; gap:0; margin-left:auto; }
+.mode-btn {
+background: var(–bg);
+border: 1.5px solid var(–border);
+color: var(–muted);
+font-family: ‘Cinzel’, serif;
+font-size: 0.65rem;
+letter-spacing: 1.5px;
+text-transform: uppercase;
+padding: 5px 12px;
+cursor: pointer;
+transition: all .15s;
+}
+.mode-btn:first-child { border-radius: 3px 0 0 3px; }
+.mode-btn:last-child  { border-radius: 0 3px 3px 0; border-left: none; }
+.mode-btn.active { background: var(–gold); color: var(–bg); border-color: var(–gold); font-weight: 700; }
+
+/* SUMMARY BAR */
+.summary { display:flex; gap:1px; margin-bottom:14px; background:var(–border); border-radius:3px; overflow:hidden; }
+.stat { flex:1; background:var(–card); padding:10px 14px; text-align:center; }
+.stat-label {
+font-family: ‘Cinzel’, serif;
+font-size: 0.6rem;
+letter-spacing: 1.5px;
+text-transform: uppercase;
+color: var(–muted);
+margin-bottom: 4px;
+}
+.stat-value { font-size:1.3rem; font-weight:700; color:var(–parch); }
+.stat-value.pos  { color: var(–green); }
+.stat-value.gold { color: var(–gold-lt); }
+
+/* TABLE */
+.table-wrap { overflow-x: auto; }
+table { width:100%; border-collapse:collapse; }
+thead tr { background:var(–surface); border-bottom:2px solid var(–gold); }
+thead th {
+font-family: ‘Cinzel’, serif;
+font-size: 0.63rem;
+letter-spacing: 1.5px;
+text-transform: uppercase;
+color: var(–gold);
+padding: 9px 14px;
+text-align: left;
+white-space: nowrap;
+}
+thead th.r { text-align: right; }
+tbody tr { border-bottom:1px solid var(–border); transition:background .1s; }
+tbody tr:hover { background:rgba(200,147,26,.06); }
+td { padding:9px 14px; font-size:0.97rem; vertical-align:middle; }
+td.r { text-align:right; font-variant-numeric:tabular-nums; }
+
+.item-name { color:var(–parch); font-weight:600; }
+.item-lock {
+display: inline-block;
+font-size: 0.62rem;
+background: var(–gold);
+color: var(–bg);
+font-family: ‘Cinzel’, serif;
+font-weight: 700;
+padding: 1px 5px;
+border-radius: 2px;
+vertical-align: middle;
+margin-left: 5px;
+letter-spacing: .5px;
+}
+.item-lock.hq { background: #7a5c10; color: #e8c97a; }
+
+.price { color:var(–parch-dk); }
+.profit-cell { font-weight:700; }
+.p-great { color:#5de090; }
+.p-good  { color:#a0d878; }
+.p-ok    { color:#d4c060; }
+.p-meh   { color:var(–parch-dk); }
+.p-neg   { color:var(–red); }
+
+.bar-wrap {
+display: inline-block; vertical-align: middle; margin-left: 8px;
+width: 60px; height: 5px;
+background: var(–border); border-radius: 3px; overflow: hidden;
+}
+.bar-fill {
+height: 100%;
+background: linear-gradient(90deg, #3a9c60, #80e0a0);
+border-radius: 3px;
+}
+
+.city-cell { color:var(–parch-dk); font-size:0.9rem; }
+
+.empty {
+text-align: center;
+padding: 40px 20px;
+color: var(–muted);
+font-style: italic;
+font-size: 1.05rem;
+}
+
+.note {
+font-size: 0.8rem;
+color: var(–muted);
+margin-top: 14px;
+padding: 8px 12px;
+border-left: 2px solid var(–border);
+font-style: italic;
+}
+
+@media (max-width:580px) {
+.controls { grid-template-columns:1fr 1fr; }
+.swap-btn { grid-column:1/-1; order:-1; width:44px; justify-self:center; margin-top:0; }
+.mode-toggle { margin-left:0; margin-top:6px; }
+.bar-wrap { display:none; }
+header h1 { font-size:1.2rem; }
+}
+</style>
+
+</head>
+<body>
+<div class="page">
+
+<header>
+  <h1>⚖ Eiyuden Trade Calculator</h1>
+  <p>Base prices &nbsp;·&nbsp; buy low, sell high &nbsp;·&nbsp; profit per unit</p>
+</header>
+
+<div class="controls">
+  <div class="city-group">
+    <label>Buy At</label>
+    <select id="fromCity" onchange="render()"></select>
+  </div>
+  <button class="swap-btn" onclick="swapCities()" title="Swap cities">⇄</button>
+  <div class="city-group">
+    <label>Sell At</label>
+    <select id="toCity" onchange="render()"></select>
+  </div>
+</div>
+
+<div class="filters">
+  <label class="check-label">
+    <input type="checkbox" id="chkLocked" onchange="render()">
+    Show locked items <span style="color:var(--gold);margin-left:2px">✦</span>
+  </label>
+  <label class="check-label">
+    <input type="checkbox" id="chkProfit" checked onchange="render()">
+    Profitable only
+  </label>
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="modeRoute" onclick="setMode('route')">Route</button>
+    <button class="mode-btn" id="modeBest"  onclick="setMode('best')">Best Routes</button>
+  </div>
+</div>
+
+<div class="summary" id="summaryBar" style="display:none">
+  <div class="stat"><div class="stat-label">Top Profit</div><div class="stat-value pos"  id="sTop">—</div></div>
+  <div class="stat"><div class="stat-label">Best Item</div><div class="stat-value gold" id="sItem" style="font-size:.95rem;padding-top:3px">—</div></div>
+  <div class="stat"><div class="stat-label">Profitable Trades</div><div class="stat-value" id="sCount">—</div></div>
+</div>
+
+<div class="table-wrap" id="results"></div>
+
+</div>
+
+<script>
+// =============================================================
+//  DATA  —  columns corrected against in-game & community sources
+//
+//  b = player BUY cost (what you PAY at this city)
+//  s = player SELL revenue (what you RECEIVE at this city)
+//  null = item not tradeable at this city in that direction
+//
+//  City index: 0=Castle/HQ  1=Werne  2=Treefolk  3=Hishahn
+//              4=TwinE  5=Imperish  6=Ardinale  7=Athrabalt  8=TwinW
+//
+//  Source: uploaded PDF (verified against Steam guide by Faelim &
+//          the community spreadsheet at bit.ly/eiyuden-trade)
+//  Note from Faelim's guide: "Corn base buy at HQ=160, Treefolk=100;
+//  best sell 200 at Imperish'arc and ~201 at Ardinale" — confirms
+//  Buying col = player cost, Selling col = player revenue.
+// =============================================================
+
+const CITIES = [
+  "Castle / HQ","Werne Village","Treefolk Village","Hishahn",
+  "Twinhorne East","Imperish'arc","Ardinale City","Athrabalt","Twinhorne West"
+];
+
+// lock: 0=always  1=unlock after trading visits  2=HQ upgrade required
+const ITEMS = [
+  { name:"Rock Salt", lock:0, prices:[
+    {b:60,  s:50},   // Castle
+    {b:null,s:35},   // Werne
+    {b:null,s:33},   // Treefolk
+    {b:42,  s:34},   // Hishahn
+    {b:null,s:35},   // TwinE
+    {b:152, s:124},  // Imperish
+    {b:null,s:50},   // Ardinale
+    {b:null,s:50},   // Athrabalt
+    {b:null,s:25},   // TwinW
+  ]},
+  { name:"Corn", lock:0, prices:[
+    {b:160, s:133},  // Castle
+    {b:null,s:94},
+    {b:100, s:82},   // Treefolk
+    {b:null,s:94},
+    {b:null,s:93},
+    {b:null,s:200},  // Imperish  ← best sell
+    {b:null,s:201},  // Ardinale  ← best sell
+    {b:null,s:201},  // Athrabalt ← best sell
+    {b:null,s:100},
+  ]},
+  { name:"Black Pepper", lock:0, prices:[
+    {b:150, s:124},
+    {b:106, s:88},
+    {b:75,  s:63},   // Treefolk ← cheapest buy
+    {b:105, s:88},
+    {b:null,s:88},
+    {b:225, s:187},
+    {b:null,s:250},  // Ardinale ← best sell
+    {b:300, s:250},  // Athrabalt
+    {b:152, s:126},
+  ]},
+  { name:"Wine", lock:0, prices:[
+    {b:241, s:200},
+    {b:null,s:140},
+    {b:151, s:125},  // Treefolk ← cheapest buy
+    {b:null,s:140},
+    {b:null,s:141},
+    {b:null,s:303},  // Imperish
+    {b:362, s:303},  // Ardinale
+    {b:null,s:360},  // Athrabalt ← best sell
+    {b:null,s:150},
+  ]},
+  { name:"Hot Spring Black Egg", lock:0, prices:[
+    {b:300, s:250},
+    {b:168, s:140},  // Werne ← cheapest buy
+    {b:480, s:400},  // Treefolk ← best sell
+    {b:210, s:174},
+    {b:212, s:175},
+    {b:450, s:374},
+    {b:424, s:353},
+    {b:480, s:400},  // Athrabalt ← best sell (tied)
+    {b:300, s:250},
+  ]},
+  { name:"Chen Rock Tea", lock:0, prices:[
+    {b:402, s:335},
+    {b:280, s:233},  // Werne ← cheapest buy
+    {b:null,s:167},
+    {b:840, s:700},  // Hishahn ← best sell
+    {b:null,s:233},
+    {b:null,s:500},
+    {b:null,s:666},  // Ardinale
+    {b:null,s:666},  // Athrabalt
+    {b:null,s:333},
+  ]},
+  { name:"Tanned Leather", lock:0, prices:[
+    {b:302, s:252},
+    {b:150, s:125},  // Werne ← cheapest buy
+    {b:302, s:250},
+    {b:null,s:378},
+    {b:null,s:375},
+    {b:null,s:500},  // Imperish ← best sell
+    {b:null,s:175},
+    {b:null,s:252},
+    {b:300, s:250},
+  ]},
+  { name:"Leather Clothes", lock:0, prices:[
+    {b:480, s:400},
+    {b:null,s:1000}, // Werne ← best sell
+    {b:null,s:300},
+    {b:null,s:600},
+    {b:null,s:605},  // TwinE
+    {b:null,s:300},
+    {b:424, s:353},  // Ardinale ← cheapest buy
+    {b:600, s:500},
+    {b:600, s:500},
+  ]},
+  { name:"Silk", lock:0, prices:[
+    {b:700, s:583},
+    {b:350, s:295},  // Werne ← cheapest buy
+    {b:560, s:467},
+    {b:null,s:706},
+    {b:null,s:875},  // TwinE ← best sell
+    {b:null,s:708},
+    {b:null,s:326},
+    {b:null,s:700},  // Athrabalt (Steam guide)
+    {b:null,s:471},
+  ]},
+  { name:"Foreign Clothes", lock:0, prices:[
+    {b:null,s:533},
+    {b:null,s:267},
+    {b:null,s:400},
+    {b:960, s:800},  // Hishahn ← buy here
+    {b:960, s:800},  // TwinE ← buy here
+    {b:null,s:400},
+    {b:null,s:2355}, // Ardinale ← best sell!
+    {b:null,s:666},
+    {b:null,s:666},
+  ]},
+  { name:"Kimono", lock:1, prices:[
+    {b:null,s:833},
+    {b:null,s:417},
+    {b:null,s:833},
+    {b:null,s:1250},
+    {b:null,s:1262},
+    {b:2000,s:1666}, // Imperish ← only buy (unlocks here)
+    {b:null,s:4667}, // Ardinale ← best sell!
+    {b:null,s:833},
+    {b:null,s:841},
+  ]},
+  { name:"Tar Stone", lock:0, prices:[
+    {b:605, s:504},
+    {b:600, s:503},
+    {b:null,s:80},
+    {b:null,s:504},
+    {b:null,s:250},
+    {b:254, s:209},  // Imperish ← cheapest buy
+    {b:null,s:720},
+    {b:null,s:800},  // Athrabalt ← best sell
+    {b:null,s:800},  // TwinW ← best sell (tied)
+  ]},
+  { name:"Metal Ore", lock:0, prices:[
+    {b:400, s:333},  // Castle ← only buy source
+    {b:null,s:333},
+    {b:null,s:536},  // Treefolk ← best sell
+    {b:null,s:333},
+    {b:null,s:168},
+    {b:null,s:140},
+    {b:null,s:537},  // Ardinale ← best sell (Steam guide 537)
+    {b:null,s:267},
+    {b:null,s:533},
+  ]},
+  { name:"Crystal Ore", lock:0, prices:[
+    {b:500, s:417},
+    {b:null,s:420},
+    {b:null,s:670},  // Treefolk
+    {b:505, s:417},
+    {b:252, s:208},  // TwinE ← cheapest buy
+    {b:null,s:175},
+    {b:null,s:666},
+    {b:null,s:333},
+    {b:null,s:674},  // TwinW ← best sell
+  ]},
+  { name:"Pink Coral", lock:0, prices:[
+    {b:907, s:756},
+    {b:null,s:757},
+    {b:null,s:1212}, // Treefolk ← best sell (tied)
+    {b:450, s:378},  // Hishahn ← cheapest buy
+    {b:900, s:750},
+    {b:null,s:315},
+    {b:null,s:900},
+    {b:null,s:1212}, // Athrabalt ← best sell (tied)
+    {b:null,s:900},
+  ]},
+  { name:"Pearl", lock:0, prices:[
+    {b:1800,s:1500},
+    {b:null,s:1800},
+    {b:null,s:1920}, // Treefolk
+    {b:900, s:750},  // Hishahn ← cheapest buy
+    {b:1800,s:1500},
+    {b:null,s:636},
+    {b:null,s:1818},
+    {b:null,s:2400}, // Athrabalt ← best sell
+    {b:null,s:1800},
+  ]},
+  { name:"Diamond", lock:0, prices:[
+    {b:2270,s:1893}, // Castle ← cheapest buy
+    {b:2500,s:2082},
+    {b:null,s:3332},
+    {b:null,s:1042},
+    {b:null,s:2083},
+    {b:null,s:874},
+    {b:null,s:5000}, // Ardinale ← best sell!
+    {b:null,s:3333},
+    {b:null,s:2500},
+  ]},
+  { name:"Rug", lock:0, prices:[
+    {b:800, s:666},
+    {b:800, s:666},
+    {b:null,s:466},
+    {b:null,s:466},
+    {b:560, s:466},  // TwinE ← cheapest buy
+    {b:null,s:1347}, // Imperish ← best sell
+    {b:800, s:666},
+    {b:1200,s:999},
+    {b:null,s:1010},
+  ]},
+  { name:"Perfume", lock:0, prices:[
+    {b:200, s:166},
+    {b:null,s:167},
+    {b:140, s:117},  // Treefolk ← cheapest buy
+    {b:null,s:117},
+    {b:453, s:373},  // TwinE ← best sell
+    {b:null,s:335},
+    {b:200, s:167},
+    {b:300, s:250},
+    {b:null,s:252},
+  ]},
+  { name:"Glassware", lock:0, prices:[
+    {b:240, s:200},
+    {b:null,s:200},
+    {b:null,s:189},
+    {b:null,s:140},
+    {b:null,s:139},
+    {b:480, s:400},  // Imperish ← best sell
+    {b:180, s:150},  // Ardinale ← cheapest buy
+    {b:null,s:150},
+    {b:null,s:150},
+  ]},
+  { name:"Painting", lock:0, prices:[
+    {b:1212,s:1010},
+    {b:null,s:2000}, // Werne
+    {b:null,s:800},
+    {b:null,s:2000}, // Hishahn
+    {b:2700,s:2250}, // TwinE ← best sell
+    {b:null,s:800},
+    {b:720, s:600},  // Ardinale ← cheapest buy
+    {b:1200,s:999},
+    {b:848, s:705},
+  ]},
+  { name:"Carving", lock:0, prices:[
+    {b:1500,s:1250},
+    {b:null,s:1750},
+    {b:null,s:999},
+    {b:null,s:2000},
+    {b:2270,s:1875},
+    {b:null,s:2500}, // Imperish ← best sell
+    {b:750, s:625},  // Ardinale
+    {b:1515,s:1263},
+    {b:675, s:562},  // TwinW ← cheapest buy
+  ]},
+  { name:"Wall Scroll", lock:1, prices:[
+    {b:null,s:1666},
+    {b:null,s:2332},
+    {b:null,s:1345},
+    {b:null,s:3333}, // Hishahn ← best sell
+    {b:3000,s:2500},
+    {b:null,s:1333}, // Imperish (unlocks here)
+    {b:1000,s:833},  // Ardinale ← cheapest buy
+    {b:2000,s:1666},
+    {b:1600,s:1333},
+  ]},
+  { name:"Red Gemstone", lock:2, prices:[
+    {b:4500,s:3750}, // Castle ← only buy source
+    {b:null,s:7500},
+    {b:null,s:7500},
+    {b:null,s:5625},
+    {b:null,s:7500},
+    {b:null,s:7500},
+    {b:null,s:5625},
+    {b:null,s:5625},
+    {b:null,s:7500},
+  ]},
+  { name:"Gold Bread", lock:2, prices:[
+    {b:180, s:150},  // Castle ← only buy source
+    {b:null,s:300},
+    {b:null,s:300},
+    {b:null,s:225},
+    {b:null,s:300},
+    {b:null,s:300},
+    {b:null,s:226},
+    {b:null,s:226},
+    {b:null,s:300},
+  ]},
+  { name:"Clay Figurine", lock:2, prices:[
+    {b:2000,s:1665}, // Castle ← only buy source
+    {b:null,s:3360},
+    {b:null,s:3364}, // Treefolk ← best sell
+    {b:null,s:2500},
+    {b:null,s:3332},
+    {b:null,s:3352},
+    {b:null,s:2500},
+    {b:null,s:2500},
+    {b:null,s:3332},
+  ]},
+];
+
+// =============================================================
+let mode = 'route';
+
+function init() {
+  const from = document.getElementById('fromCity');
+  const to   = document.getElementById('toCity');
+  CITIES.forEach((c, i) => {
+    from.add(new Option(c, i));
+    to.add(new Option(c, i));
+  });
+  from.value = 0; to.value = 6; // Castle → Ardinale (great default route)
+  render();
+}
+
+function swapCities() {
+  const f = document.getElementById('fromCity');
+  const t = document.getElementById('toCity');
+  [f.value, t.value] = [t.value, f.value];
+  render();
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('modeRoute').classList.toggle('active', m === 'route');
+  document.getElementById('modeBest').classList.toggle('active',  m === 'best');
+  document.getElementById('fromCity').closest('.controls').style.opacity = m === 'route' ? '1' : '0.4';
+  render();
+}
+
+function calcProfit(item, fi, ti) {
+  const src = item.prices[fi];
+  const dst = item.prices[ti];
+  if (!src || src.b == null || !dst || dst.s == null) return null;
+  return dst.s - src.b;
+}
+
+function pClass(p) {
+  if (p >= 1500) return 'p-great';
+  if (p >= 500)  return 'p-good';
+  if (p >= 100)  return 'p-ok';
+  if (p >= 0)    return 'p-meh';
+  return 'p-neg';
+}
+
+function fmt(n) { return n == null ? '—' : n.toLocaleString(); }
+
+function lockBadge(lock) {
+  if (lock === 1) return '<span class="item-lock">UNLOCK</span>';
+  if (lock === 2) return '<span class="item-lock hq">HQ UPG</span>';
+  return '';
+}
+
+function render() {
+  const fi         = parseInt(document.getElementById('fromCity').value);
+  const ti         = parseInt(document.getElementById('toCity').value);
+  const showLocked = document.getElementById('chkLocked').checked;
+  const profOnly   = document.getElementById('chkProfit').checked;
+  const summary    = document.getElementById('summaryBar');
+  const results    = document.getElementById('results');
+
+  if (mode === 'route') renderRoute(fi, ti, showLocked, profOnly, summary, results);
+  else renderBest(showLocked, profOnly, summary, results);
+}
+
+function renderRoute(fi, ti, showLocked, profOnly, summary, results) {
+  if (fi === ti) {
+    summary.style.display = 'none';
+    results.innerHTML = '<div class="empty">Select two different cities to see the best trades.</div>';
+    return;
+  }
+
+  let rows = [];
+  ITEMS.forEach(item => {
+    if (item.lock > 0 && !showLocked) return;
+    const p = calcProfit(item, fi, ti);
+    if (p === null) return;
+    if (profOnly && p <= 0) return;
+    rows.push({ item, p, cost: item.prices[fi].b, rev: item.prices[ti].s });
+  });
+  rows.sort((a, b) => b.p - a.p);
+
+  const maxP    = rows.length ? Math.max(rows[0].p, 1) : 1;
+  const posRows = rows.filter(r => r.p > 0);
+
+  if (rows.length > 0) {
+    summary.style.display = 'flex';
+    document.getElementById('sTop').textContent   = posRows.length ? '+' + fmt(posRows[0].p) : '—';
+    document.getElementById('sItem').textContent  = posRows.length ? posRows[0].item.name : '—';
+    document.getElementById('sCount').textContent = posRows.length;
+  } else {
+    summary.style.display = 'none';
+  }
+
+  if (rows.length === 0) {
+    results.innerHTML = `<div class="empty">No ${profOnly ? 'profitable ' : ''}trades found. Try swapping cities or toggling filters.</div>`;
+    return;
+  }
+
+  let html = `<table>
+    <thead><tr>
+      <th>Item</th>
+      <th class="r">Buy Cost</th>
+      <th class="r">Sell Price</th>
+      <th class="r">Profit / Unit</th>
+    </tr></thead><tbody>`;
+
+  rows.forEach(r => {
+    const bw = Math.max(4, Math.round((Math.max(r.p,0) / maxP) * 60));
+    html += `<tr>
+      <td class="item-name">${r.item.name}${lockBadge(r.item.lock)}</td>
+      <td class="r price">${fmt(r.cost)}</td>
+      <td class="r price">${fmt(r.rev)}</td>
+      <td class="r profit-cell ${pClass(r.p)}">
+        ${r.p >= 0 ? '+' : ''}${fmt(r.p)}
+        ${r.p > 0 ? `<span class="bar-wrap"><span class="bar-fill" style="width:${bw}px"></span></span>` : ''}
+      </td>
+    </tr>`;
+  });
+
+  html += `</tbody></table>
+    <div class="note">
+      Prices are base values. In-game arrows (↑↓) show fluctuation from base — safe to ignore for most items.
+      Locked items marked UNLOCK need trading visits; HQ UPG needs Hogan's trading specialty upgrade.
+    </div>`;
+  results.innerHTML = html;
+}
+
+function renderBest(showLocked, profOnly, summary, results) {
+  // Best single route per item across all city pairs
+  const bestPerItem = {};
+  ITEMS.forEach(item => {
+    if (item.lock > 0 && !showLocked) return;
+    CITIES.forEach((_, fi) => {
+      CITIES.forEach((_, ti) => {
+        if (fi === ti) return;
+        const p = calcProfit(item, fi, ti);
+        if (p === null) return;
+        if (profOnly && p <= 0) return;
+        const key = item.name;
+        if (!bestPerItem[key] || p > bestPerItem[key].p)
+          bestPerItem[key] = { item, fi, ti, p, cost: item.prices[fi].b, rev: item.prices[ti].s };
+      });
+    });
+  });
+
+  const rows = Object.values(bestPerItem).sort((a, b) => b.p - a.p);
+  const maxP = rows.length ? Math.max(rows[0].p, 1) : 1;
+
+  if (rows.length > 0) {
+    summary.style.display = 'flex';
+    document.getElementById('sTop').textContent   = '+' + fmt(rows[0].p);
+    document.getElementById('sItem').textContent  = rows[0].item.name;
+    document.getElementById('sCount').textContent = rows.filter(r => r.p > 0).length + ' items';
+  } else {
+    summary.style.display = 'none';
+  }
+
+  if (rows.length === 0) {
+    results.innerHTML = '<div class="empty">No routes found. Try adjusting filters.</div>';
+    return;
+  }
+
+  let html = `<table>
+    <thead><tr>
+      <th>Item</th>
+      <th>Buy At</th>
+      <th>Sell At</th>
+      <th class="r">Cost</th>
+      <th class="r">Revenue</th>
+      <th class="r">Profit / Unit</th>
+    </tr></thead><tbody>`;
+
+  rows.forEach(r => {
+    const bw = Math.max(4, Math.round((Math.max(r.p,0) / maxP) * 60));
+    html += `<tr>
+      <td class="item-name">${r.item.name}${lockBadge(r.item.lock)}</td>
+      <td class="city-cell">${CITIES[r.fi]}</td>
+      <td class="city-cell">${CITIES[r.ti]}</td>
+      <td class="r price">${fmt(r.cost)}</td>
+      <td class="r price">${fmt(r.rev)}</td>
+      <td class="r profit-cell ${pClass(r.p)}">
+        ${r.p >= 0 ? '+' : ''}${fmt(r.p)}
+        ${r.p > 0 ? `<span class="bar-wrap"><span class="bar-fill" style="width:${bw}px"></span></span>` : ''}
+      </td>
+    </tr>`;
+  });
+
+  html += `</tbody></table>
+    <div class="note">
+      Shows the single best buy/sell city pair per item at base prices.
+      Locked items need visits to unlock (UNLOCK) or Hogan's HQ trading upgrade (HQ UPG).
+      Clay Figurine is highly volatile — only sell when in-game price exceeds 5,000.
+    </div>`;
+  results.innerHTML = html;
+}
+
+init();
+</script>
+
+</body>
+</html>
